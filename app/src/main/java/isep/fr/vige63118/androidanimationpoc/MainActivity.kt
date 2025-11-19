@@ -8,8 +8,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,159 +15,263 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.util.fastRoundToInt
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import kotlin.math.roundToInt
+
+// TODO: for the solution, you may also need:
+// import androidx.compose.animation.core.*
+// import androidx.compose.animation.core.Animatable
+// import androidx.compose.animation.core.spring
+// import androidx.compose.animation.core.animateFloatAsState
+// import androidx.compose.animation.core.updateTransition
+// import androidx.compose.animation.core.rememberInfiniteTransition
+// import androidx.compose.animation.core.infiniteRepeatable
+// import androidx.compose.animation.core.tween
+// import androidx.compose.animation.core.RepeatMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { DemoAnimationsApp() }
-    }
-}
-
-@Composable
-fun DemoAnimationsApp() {
-    MaterialTheme {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                Text("Android Animations POC (Compose)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                AnimatedLikeButton()
-                RevealCard()
-                SwitchShape()
-                PulsingDot()
-                DraggableBubble()
+        setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    AnimationsExerciseScreen()
+                }
             }
         }
     }
 }
 
-/** Like button */
 @Composable
-fun AnimatedLikeButton() {
-    var liked by rememberSaveable { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (liked) 1.2f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "like-scale"
-    )
-    val color by animateColorAsState(
-        targetValue = if (liked) Color(0xFFE91E63) else Color.Gray,
-        animationSpec = tween(250),
-        label = "like-color"
-    )
+fun AnimationsExerciseScreen() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        Text(
+            text = "Animations Exercise",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Like button:", fontWeight = FontWeight.SemiBold)
-        IconButton(onClick = { liked = !liked }, modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale)) {
-            Icon(Icons.Default.Favorite, contentDescription = null, tint = color)
-        }
+        MoodButton()
+        Divider()
+        DetailsPanel()
+        Divider()
+        ShapeSwitcher()
+        Divider()
+        CalmPulseIndicator()
+        Divider()
+        DraggableBubble()
     }
 }
 
-/**Hidden card */
+/**
+ * PART 1 — Mood Button (animate*AsState)
+ *
+ * TODO:
+ *  - Use animateFloatAsState for scale.
+ *  - Use animateColorAsState for background color.
+ */
 @Composable
-fun RevealCard() {
-    var visible by rememberSaveable { mutableStateOf(false) }
-    Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Reveal card:", fontWeight = FontWeight.SemiBold)
-            Button(onClick = { visible = !visible }) { Text(if (visible) "Hide" else "Show") }
-        }
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
+fun MoodButton() {
+    var isHappy by rememberSaveable { mutableStateOf(true) }
+
+    // TODO: Replace static values with animated values:
+    // val scale by animateFloatAsState(...)
+    // val backgroundColor by animateColorAsState(...)
+    val scale = 1f
+    val backgroundColor = if (isHappy) Color(0xFFFFEB3B) else Color(0xFFF44336)
+    val emoji = if (isHappy) "😊" else "😡"
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("Mood Button:", fontWeight = FontWeight.SemiBold)
+        Button(
+            onClick = { isHappy = !isHappy },
+            modifier = Modifier
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale
+                ),
+            colors = ButtonDefaults.buttonColors(containerColor = backgroundColor)
         ) {
-            Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Hello, animations!", Modifier.padding(16.dp))
+            Text(text = emoji)
+        }
+    }
+}
+
+/**
+ * PART 2 — Details Panel (AnimatedVisibility)
+ *
+ * TODO:
+ *  - Wrap the panel content in AnimatedVisibility.
+ *  - Use fadeIn() + expandVertically() for enter.
+ *  - Use fadeOut() + shrinkVertically() for exit.
+ */
+@Composable
+fun DetailsPanel() {
+    var visible by rememberSaveable { mutableStateOf(false) }
+
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Details Panel:", fontWeight = FontWeight.SemiBold)
+            Button(onClick = { visible = !visible }) {
+                Text(if (visible) "Hide details" else "Show details")
+            }
+        }
+
+        // TODO: AnimatedVisibility(visible = visible, enter = ..., exit = ...)
+        if (visible) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("This panel shows more information.")
+                    Text("You can use it for explanations, logs, or debug data.")
+                    Text("Your task is to animate its appearance and disappearance.")
+                }
             }
         }
     }
 }
 
-/** Shape and color shifter */
+/**
+ * PART 3 — Shape Switcher (updateTransition)
+ *
+ * TODO:
+ *  - Use updateTransition(targetState = isRound).
+ *  - Animate corner radius (Dp) and background color.
+ */
 @Composable
-fun SwitchShape() {
-    var round by rememberSaveable { mutableStateOf(false) }
-    val transition = updateTransition(targetState = round, label = "shape")
-    val corner by transition.animateDp(label = "corner") { if (it) 24.dp else 0.dp }
-    val bg by transition.animateColor(label = "bg") { if (it) Color(0xFF03DAC6) else Color(0xFF6200EE) }
+fun ShapeSwitcher() {
+    var isRound by rememberSaveable { mutableStateOf(false) }
+
+    // TODO: replace with transition-based animations:
+    // val transition = updateTransition(targetState = isRound, label = "shapeTransition")
+    // val cornerRadius by transition.animateDp { ... }
+    // val backgroundColor by transition.animateColor { ... }
+    val cornerRadius = if (isRound) 24.dp else 0.dp
+    val backgroundColor = if (isRound) Color(0xFF03DAC6) else Color(0xFF6200EE)
 
     Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Switch shape:", fontWeight = FontWeight.SemiBold)
-            Button(onClick = { round = !round }) { Text("Toggle") }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Shape Switcher:", fontWeight = FontWeight.SemiBold)
+            Button(onClick = { isRound = !isRound }) {
+                Text("Toggle shape")
+            }
         }
+
         Box(
-            Modifier
-                .padding(16.dp)
+            modifier = Modifier
+                .padding(top = 16.dp)
                 .size(120.dp)
-                .clip(RoundedCornerShape(corner))
-                .background(bg)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(backgroundColor)
         )
     }
 }
 
-/** Pulsing dot */
+/**
+ * PART 4 — Calm Pulse Indicator (rememberInfiniteTransition)
+ *
+ * TODO:
+ *  - Use rememberInfiniteTransition.
+ *  - Animate alpha or size in a loop (tween + RepeatMode.Reverse).
+ */
 @Composable
-fun PulsingDot() {
-    val infinite = rememberInfiniteTransition(label = "pulse")
-    val alpha by infinite.animateFloat(
-        initialValue = 0.3f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(animation = tween(800), repeatMode = RepeatMode.Reverse),
-        label = "alpha"
-    )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Pulsing dot:", fontWeight = FontWeight.SemiBold)
+fun CalmPulseIndicator() {
+    // TODO: replace static alpha with animated one
+    val alpha = 1f
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("Calm Pulse:", fontWeight = FontWeight.SemiBold)
         Box(
-            Modifier
-                .size(24.dp)
-                .background(Color.Red.copy(alpha = alpha), CircleShape)
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF2196F3).copy(alpha = alpha))
         )
     }
 }
 
-/** Draggable bubble */
+/**
+ * PART 5 — Draggable Bubble (Animatable + gestures)
+ *
+ * TODO:
+ *  - Use Animatable<Offset> to store the bubble position.
+ *  - Use pointerInput + detectDragGestures to update it with snapTo().
+ *  - On drag end, animate back to Offset.Zero with spring().
+ */
 @Composable
 fun DraggableBubble() {
     val scope = rememberCoroutineScope()
-    val anim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    val sizePx = with(LocalDensity.current) { 64.dp.toPx() }
 
-    val dragMod = Modifier.pointerInput(Unit) {
-        detectDragGestures(
-            onDrag = { _, dragAmount ->
-                scope.launch { anim.snapTo(anim.value + dragAmount) }
-            },
-            onDragEnd = {
-                scope.launch { anim.animateTo(Offset.Zero, animationSpec = spring(stiffness = Spring.StiffnessLow)) }
-            }
+    // TODO: use Animatable(Offset.Zero, Offset.VectorConverter)
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .background(Color(0xFFF5F5F5)),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        x = offset.x.roundToInt(),
+                        y = offset.y.roundToInt()
+                    )
+                }
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF448AFF))
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDrag = { _, dragAmount ->
+                            // TODO: replace with animatable.snapTo(animatable.value + dragAmount)
+                            offset += dragAmount
+                        },
+                        onDragEnd = {
+                            // TODO: animate back to center with spring()
+                            scope.launch {
+                                offset = Offset.Zero
+                            }
+                        }
+                    )
+                }
         )
     }
-    Column {
-        Text("Draggable bubble:", fontWeight = FontWeight.SemiBold)
-        Box(Modifier.fillMaxWidth().height(160.dp).background(Color(0xFFF5F5F5))) {
-            Box(
-                Modifier
-                    .offset { IntOffset(anim.value.x.fastRoundToInt(), anim.value.y.fastRoundToInt()) }
-                    .then(dragMod)
-                    .size(64.dp)
-                    .background(Color(0xFF448AFF), CircleShape)
-            )
-        }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewAnimationsExerciseScreen() {
+    MaterialTheme {
+        AnimationsExerciseScreen()
     }
 }
